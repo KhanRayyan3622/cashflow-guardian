@@ -1,0 +1,11 @@
+customer_id,name,primary_contact_email,terms_days,last_payment_ts,created_ts
+cust_001,ACME Corporation,accounts.payable@acme.com,30,2024-12-15T10:30:00Z,2024-01-15T09:00:00Z
+cust_002,Beta Industries LLC,finance@betaindustries.com,45,2024-11-28T14:20:00Z,2024-02-01T10:00:00Z
+cust_003,Gamma Solutions Inc,payments@gammasolutions.com,30,2024-12-10T16:45:00Z,2024-01-20T11:30:00Z
+cust_004,Delta Manufacturing,ap@deltamfg.com,60,2024-10-15T09:15:00Z,2024-03-10T08:45:00Z
+cust_005,Epsilon Services,treasury@epsilonservices.com,30,2024-12-20T13:30:00Z,2024-02-15T12:00:00Z
+cust_006,Zeta Technologies,finance@zetatech.com,45,2024-11-30T11:20:00Z,2024-04-01T14:30:00Z
+cust_007,Eta Consulting,billing@etaconsulting.com,30,2024-12-05T15:10:00Z,2024-01-25T16:20:00Z
+cust_008,Theta Systems,accounts@thetasystems.com,60,2024-09-20T10:45:00Z,2024-03-15T09:30:00Z
+cust_009,Iota Partners,payables@iotapartners.com,30,2024-12-18T12:00:00Z,2024-02-20T13:15:00Z
+cust_010,Kappa Enterprises,finance@kappaent.com,45,2024-11-25T14:30:00Z,2024-04-10T10:45:00Z

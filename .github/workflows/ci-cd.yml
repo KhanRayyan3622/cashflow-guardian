@@ -1,0 +1,153 @@
+name: Cashflow Guardian CI/CD
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  REGION: us-central1
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest pytest-cov
+    
+    - name: Run connector tests
+      run: |
+        cd connector
+        python -m pytest tests/ -v --cov=connector --cov-report=xml
+    
+    - name: Run Streamlit app tests
+      run: |
+        cd demo/streamlit_app
+        python -c "import streamlit; print('Streamlit imports successfully')"
+        python -c "import pandas; print('Pandas imports successfully')"
+        python -c "import plotly; print('Plotly imports successfully')"
+    
+    - name: Run embedding pipeline tests
+      run: |
+        cd vertex
+        python -c "import vertexai; print('Vertex AI imports successfully')"
+        python -c "import google.cloud.bigquery; print('BigQuery imports successfully')"
+    
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        file: ./connector/coverage.xml
+        flags: connector
+        name: connector-coverage
+
+  lint:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install linting tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install black flake8 mypy
+    
+    - name: Run black
+      run: black --check --diff .
+    
+    - name: Run flake8
+      run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+    
+    - name: Run mypy
+      run: mypy . --ignore-missing-imports
+
+  deploy-staging:
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Google Cloud CLI
+      uses: google-github-actions/setup-gcloud@v1
+      with:
+        service_account_key: ${{ secrets.GCP_SA_KEY }}
+        project_id: ${{ secrets.GCP_PROJECT_ID }}
+    
+    - name: Deploy to staging
+      run: |
+        export PROJECT_ID=${{ secrets.GCP_PROJECT_ID }}
+        ./scripts/deploy_to_gcp.sh
+    
+    - name: Run smoke tests
+      run: |
+        export PROJECT_ID=${{ secrets.GCP_PROJECT_ID }}
+        ./scripts/run_smoke_test.sh
+
+  deploy-production:
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Google Cloud CLI
+      uses: google-github-actions/setup-gcloud@v1
+      with:
+        service_account_key: ${{ secrets.GCP_SA_KEY }}
+        project_id: ${{ secrets.GCP_PROJECT_ID }}
+    
+    - name: Deploy to production
+      run: |
+        export PROJECT_ID=${{ secrets.GCP_PROJECT_ID }}
+        ./scripts/deploy_to_gcp.sh
+    
+    - name: Run smoke tests
+      run: |
+        export PROJECT_ID=${{ secrets.GCP_PROJECT_ID }}
+        ./scripts/run_smoke_test.sh
+    
+    - name: Notify deployment
+      run: |
+        echo "🚀 Cashflow Guardian deployed to production!"
+        echo "📊 BigQuery Dataset: ${{ secrets.GCP_PROJECT_ID }}.cashflow_guardian"
+        echo "🌐 Cloud Run Dashboard: https://cashflow-guardian-dashboard-[hash]-uc.a.run.app"
+        echo "⚡ Cloud Functions: https://${{ env.REGION }}-${{ secrets.GCP_PROJECT_ID }}.cloudfunctions.net/send-collection-email"
+
+  security-scan:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+    
+    - name: Upload Trivy scan results
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'
