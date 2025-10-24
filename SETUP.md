@@ -12,7 +12,7 @@
 
 ### **1. Clone and Setup**
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/KhanRayyan3622/cashflow-guardian
 cd cashflow_guardian
 pip install -r requirements.txt
 cd frontend && npm install && cd ..
